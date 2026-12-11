@@ -1,0 +1,17 @@
+{
+  "name": "serverscope",
+  "version": "1.0.0",
+  "description": "ServerScope - a small game server status API, packaged with Docker, deployed with GitHub Actions and observed with Prometheus and Grafana.",
+  "private": true,
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "traffic": "node scripts/traffic.js"
+  },
+  "license": "MIT"
+}
