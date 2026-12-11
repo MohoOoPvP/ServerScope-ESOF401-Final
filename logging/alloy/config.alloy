@@ -1,0 +1,48 @@
+// Grafana Alloy collects the app's container logs and pushes them to Loki.
+// Flow: Docker -> discovery -> read logs -> parse JSON -> Loki
+
+// 1. Ask Docker which containers are running.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2. Keep only the ServerScope app container (compose service "app").
+discovery.relabel "app_only" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "app"
+    action        = "keep"
+  }
+}
+
+// 3. Read the stdout/stderr logs of the kept containers.
+loki.source.docker "app" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.app_only.rules
+  labels        = { job = "serverscope" }
+  forward_to    = [loki.process.json.receiver]
+}
+
+// 4. Each log line is JSON. Copy its "level" field into a Loki label,
+//    so Grafana can filter by level (info / warn / error) quickly.
+loki.process "json" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+
+  stage.labels {
+    values = { level = "" }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. Send the logs to Loki ("loki" = compose service name).
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
