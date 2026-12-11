@@ -1,0 +1,37 @@
+groups:
+  - name: serverscope
+    rules:
+      # The app stopped answering Prometheus.
+      - alert: ServerScopeDown
+        expr: up{job="serverscope"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "ServerScope is down"
+          description: "Prometheus could not scrape the app for 30 seconds."
+
+      # More than 10% of requests end in a 5xx error.
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(serverscope_http_requests_total{status=~"5.."}[1m]))
+            / sum(rate(serverscope_http_requests_total[1m])) > 0.10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5xx error rate"
+          description: "{{ $value | humanizePercentage }} of requests are failing."
+
+      # 95% of /servers requests should finish in under 1 second.
+      - alert: SlowResponses
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(serverscope_http_request_duration_seconds_bucket{route="/servers"}[5m]))
+          ) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow /servers responses"
+          description: "p95 response time is {{ $value | humanizeDuration }}."
