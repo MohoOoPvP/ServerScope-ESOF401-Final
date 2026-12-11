@@ -1,0 +1,11 @@
+# Loads every dashboard JSON file from /var/lib/grafana/dashboards
+# (mounted from monitoring/grafana/dashboards in docker-compose.yml).
+apiVersion: 1
+
+providers:
+  - name: serverscope
+    folder: ServerScope
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards
