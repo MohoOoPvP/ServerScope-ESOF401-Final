@@ -1,0 +1,16 @@
+# Grafana reads this on startup, so the Prometheus data source exists without clicking.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy               # Grafana's server talks to Prometheus, not the browser
+    url: http://prometheus:9090 # service name from docker-compose.yml
+    isDefault: true
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
