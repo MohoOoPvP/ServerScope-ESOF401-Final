@@ -73,7 +73,7 @@ npm start       # http://localhost:3000
 1. **build** - syntax-checks every source file and loads the modules
 2. **test** - runs `npm test`
 3. **package** - builds the Docker image, starts it and checks `/health`, then (on `main`) pushes it to
-   `ghcr.io/<owner>/serverscope:latest` and `:<commit-sha>`
+   `ghcr.io/<owner>/serverscope-esof401-final:latest` and `:<commit-sha>`
 
 No secrets are stored in the repo: the registry login uses the built-in `GITHUB_TOKEN`, and the Grafana password comes from `.env`.
 
