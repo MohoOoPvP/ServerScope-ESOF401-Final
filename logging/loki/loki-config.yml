@@ -1,0 +1,30 @@
+# Grafana Loki in "single binary" mode: one container, logs stored on its own disk.
+auth_enabled: false # one user only, no login between Alloy/Grafana and Loki
+
+server:
+  http_listen_port: 3100
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  replication_factor: 1 # one copy of the data (single machine)
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks # the compressed log lines
+      rules_directory: /loki/rules
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb          # index format recommended for Loki 3
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h        # one index file per day
+
+analytics:
+  reporting_enabled: false # do not send usage stats to Grafana Labs
