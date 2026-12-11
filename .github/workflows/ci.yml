@@ -1,0 +1,63 @@
+# CI/CD pipeline: build -> test -> package (Docker image) -> push to GitHub Container Registry.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+  packages: write # needed to push the image to ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build (syntax check + load modules)
+        run: npm run build
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run automated tests
+        run: npm test
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t serverscope:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name serverscope -p 3000:3000 serverscope:ci
+          for i in $(seq 1 15); do
+            if curl -fs http://localhost:3000/health; then echo; echo "Container is healthy"; break; fi
+            sleep 1
+          done
+          curl -fs http://localhost:3000/health > /dev/null
+          docker logs serverscope
+
+      - name: Push image to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/serverscope
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag serverscope:ci $IMAGE:latest
+          docker tag serverscope:ci $IMAGE:${GITHUB_SHA::7}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${GITHUB_SHA::7}
